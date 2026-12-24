@@ -11,6 +11,6 @@
     "noEmit": true,
     "paths": { "@/*": ["./*"] }
   },
-  "include": ["src", "components", "compare.ts", "controls.tsx", "demo.ts", "logo.ts", "panel.ts", "ui.ts"],
+  "include": ["src", "components", "compare.ts", "controls.tsx", "demo.ts", "logo.ts", "panel.tsx", "ui.tsx"],
   "exclude": ["src/react.tsx"]
 }

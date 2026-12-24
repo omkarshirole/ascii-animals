@@ -50,7 +50,9 @@ function controlsFor(key: AnimalKey) {
   };
 }
 
-let tweaks = mountTweakPanel(engine, ANIMALS[animal].defaults, controlsFor(animal), { storageKey: storageKey(animal) });
+const showTweaks = () =>
+  mountTweakPanel(engine, ANIMALS[animal].defaults, controlsFor(animal), { storageKey: storageKey(animal), name: ANIMALS[animal].label });
+showTweaks();
 
 // Open in two tabs? When the other one saves tweaks for this animal, reload, so this tab never
 // writes its stale settings back over the newer ones.
@@ -67,8 +69,7 @@ mountChoices(document.querySelector<HTMLElement>(".choices")!, {
   onPick: (value) => {
     animal = value as AnimalKey;
     engine.setAnimal(animal);
-    tweaks.destroy();
-    tweaks = mountTweakPanel(engine, ANIMALS[animal].defaults, controlsFor(animal), { storageKey: storageKey(animal) });
+    showTweaks();
     try {
       localStorage.setItem(STORE + "animal", animal);
     } catch {

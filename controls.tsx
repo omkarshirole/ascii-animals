@@ -1,11 +1,10 @@
 /**
- * uiarc's React controls, mounted into the plain-DOM page. Look and feel come from the design tokens
+ * uiarc's segmented control, mounted into the plain-DOM page. Look and feel come from the design tokens
  * page.css sets on each host; behaviour (springs, keyboard, scrolling) is uiarc's own.
  */
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
-import { Button, type ButtonProps } from "./components/arc/button/button";
 import SegmentedControl from "./components/arc/segmented-control/segmented-control";
 
 export interface Choice {
@@ -50,45 +49,4 @@ export function mountChoices(host: HTMLElement, props: ChoicesProps) {
   choiceRoots.set(host, entry);
   const key = ++entry.mounts;
   flushSync(() => entry.root.render(<Choices key={key} {...props} />));
-}
-
-interface MountedButtonProps extends Omit<ButtonProps, "children"> {
-  text?: string;
-}
-
-/**
- * A button in `host`, with whatever SVG the host already holds as its icon. Clicks bubble, so listen on
- * the host. `update` merges in new props; a new `text` crossfades while the width springs to fit.
- */
-export function mountButton(host: HTMLElement, initial: MountedButtonProps) {
-  const icon = host.innerHTML.trim();
-  const root = createRoot(host);
-  let props = initial;
-  let live = true;
-
-  const render = () => {
-    const { text, ...rest } = props;
-    flushSync(() =>
-      root.render(
-        <Button type="button" {...rest}>
-          {icon && <span dangerouslySetInnerHTML={{ __html: icon }} />}
-          {text && <span className="button-text">{text}</span>}
-        </Button>,
-      ),
-    );
-  };
-  render();
-
-  return {
-    focus: () => host.querySelector("button")?.focus(),
-    update(next: MountedButtonProps) {
-      if (!live) return;
-      props = { ...props, ...next };
-      render();
-    },
-    destroy() {
-      live = false;
-      root.unmount();
-    },
-  };
 }
