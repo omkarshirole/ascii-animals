@@ -33,50 +33,8 @@ Everywhere:
 - a **Tweaks** panel (top right; on a phone, a sheet you can drag away): shared Movement and Look sliders plus each animal's own,
   saved per animal; double-click a label to reset it, **Copy** exports what you changed as JSON
 
-## Run it
-
-```sh
-git clone https://github.com/omkarshirole/ascii-animals.git
-cd ascii-animals
-npm install && npm run dev
-```
-
-`?animal=koi` picks an animal, `?count=60` pins how many.
-
-```ts
-import { AnimalEngine } from "./src";
-
-const engine = new AnimalEngine(canvas, { animal: "jellyfish", theme: "dark", tuning: { speed: 1.4 } });
-engine.setAnimal("cranes");
-engine.set("density", 2);
-```
-
-## How it's put together
-
-- `src/flock.ts`: the world every animal shares (population, depth, the course, re-entry,
-  startle, steering helpers) and the shared knobs
-- `src/renderer.ts`: the ASCII renderer and the `Pen` animals draw with (supersampled
-  silhouettes, line glyphs, dots, the trail)
-- `src/animals/*.ts`: one file per animal: its behaviour, shape, paint and its own knobs
-- `src/engine.ts`: the loop, resizing, input and switching animals
-- `components/arc/`: the buttons and the animal bar, from [uiarc](https://uiarc.dev); `controls.tsx`
-  mounts them into the page, and `page.css` themes them through their design tokens
-
-The engine in `src/` has no dependencies. The page around it uses React and Motion for the uiarc controls.
-
 ## Accessibility
 
 Controls work with a keyboard and have labels for screen readers. The interface follows your system
 settings for reduced motion, reduced transparency and higher contrast. With reduced motion on, the
 animals hold still.
-
-## Deploying
-
-Every push to `main` builds the site and publishes it to GitHub Pages
-([.github/workflows/deploy.yml](.github/workflows/deploy.yml)).
-
-## Credits
-
-By [Omkar Shirole](https://github.com/omkarshirole). Based on ascii animals by drewdi, which is built
-on the engine and renderer from [ascii-sharks](https://github.com/stackedlol/ascii-sharks).
-[MIT](LICENSE)
