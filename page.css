@@ -1,0 +1,492 @@
+/*
+ * Shared page chrome: liquid glass, animal choices, chat composer, tweak panel.
+ *
+ * Buttons and the animal bar are uiarc components (components/arc). They're themed here through their
+ * design tokens (--surface, --border, --accent, ...), set on each glass host, never by restyling them.
+ */
+@import "./components/arc/foundation.css";
+
+:root {
+  --bg: #f6f3ec;
+  --text: #1b1f30;
+  --text-soft: rgba(27, 31, 48, 0.72);
+  --muted: rgba(27, 31, 48, 0.62);
+  --tint-a: 0.34;
+  --tint-b: 0.08;
+  --glass-edge: rgba(255, 255, 255, 0.8);
+  --glass-rim: rgba(255, 255, 255, 0.95);
+  --glass-rim-low: rgba(255, 255, 255, 0.35);
+  --glass-glow: rgba(255, 255, 255, 0.35);
+  --glass-sheen: rgba(255, 255, 255, 0.35);
+  --glass-shadow: 0 12px 40px rgba(28, 40, 96, 0.14), 0 2px 8px rgba(28, 40, 96, 0.08);
+  --chip: rgba(255, 255, 255, 0.4);
+  --chip-hover: rgba(255, 255, 255, 0.7);
+  --chip-edge: rgba(27, 31, 48, 0.1);
+  --accent: #2a5fe6;
+  --accent-soft: rgba(42, 95, 230, 0.12);
+  --accent-edge: rgba(42, 95, 230, 0.35);
+  --thumb: rgba(255, 255, 255, 0.85);
+  --focus-outline: rgba(42, 95, 230, 0.6);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #06070c;
+  --text: #e8ebf7;
+  --text-soft: rgba(232, 235, 247, 0.72);
+  --muted: rgba(232, 235, 247, 0.6);
+  --tint-a: 0.1;
+  --tint-b: 0.03;
+  /* Edges scale with --edge (the Tweaks panel's Edge slider). */
+  --glass-edge: rgba(255, 255, 255, calc(0.14 * var(--edge, 1)));
+  --glass-rim: rgba(255, 255, 255, calc(0.32 * var(--edge, 1)));
+  --glass-rim-low: rgba(255, 255, 255, calc(0.08 * var(--edge, 1)));
+  --glass-glow: rgba(140, 170, 255, 0.07);
+  --glass-sheen: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 16px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --chip: rgba(255, 255, 255, 0.05);
+  --chip-hover: rgba(255, 255, 255, 0.12);
+  --chip-edge: rgba(255, 255, 255, 0.1);
+  --accent: #7aa2ff;
+  --accent-soft: rgba(122, 162, 255, 0.14);
+  --accent-edge: rgba(122, 162, 255, 0.4);
+  --thumb: rgba(255, 255, 255, 0.14);
+  --focus-outline: rgba(122, 162, 255, 0.75);
+  color-scheme: dark;
+}
+
+html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+body { font-family: Geist, ui-sans-serif, system-ui, sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+/* No scroll bars anywhere; wheel, touch, keys and dragging still scroll. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+canvas { display: block; width: 100vw; height: 100vh; font-family: "Geist Mono", ui-monospace, Menlo, monospace; touch-action: none; }
+svg { display: block; }
+
+/* ── liquid glass ─────────────────────────────────────────────── */
+
+.glass {
+  position: fixed;
+  isolation: isolate;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, calc(var(--tint-a) * var(--tint, 1))),
+    rgba(255, 255, 255, calc(var(--tint-b) * var(--tint, 1)))
+  );
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 1px 1px 0 var(--glass-rim),
+    inset -1px -1px 0 var(--glass-rim-low),
+    inset 0 0 24px var(--glass-glow),
+    var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--blur, 6px)) saturate(180%);
+  backdrop-filter: blur(var(--blur, 6px)) saturate(180%);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+/* Refract what's behind the glass, so the butterflies and grid bend at the edges. */
+.liquid .glass { backdrop-filter: url(#liquid-glass) blur(var(--blur, 6px)) saturate(180%); }
+/* Specular sheen across the top of the pane. */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--glass-sheen), transparent 48%);
+  pointer-events: none;
+}
+
+/* ── top bar: the animal choices ─────────────────────────────── */
+
+.top-bar {
+  position: fixed;
+  /* Above the greeting and composer. */
+  z-index: 30;
+  top: 18px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.top-bar .glass { position: relative; }
+
+/* Animal choices: every animal in one glass row, a thumb gliding under the current one. */
+.choices {
+  --border: transparent;
+  --surface-muted: transparent;
+  --surface: var(--thumb);
+  --text-muted: var(--text-soft);
+  --foreground: var(--text);
+  --link-accent: var(--text);
+  --radius-control: 999px;
+  --control-height-md: 40px;
+  display: flex;
+  min-width: 0;
+  max-width: max(240px, calc(100vw - 300px));
+  border-radius: 999px;
+  --blur: 8px;
+}
+.choices:empty { display: none; }
+.choices .dot { order: -1; flex: none; width: 8px; height: 8px; border-radius: 50%; }
+/* A darker pane behind small labels, so they stay readable with a bright wing passing underneath. */
+:root[data-theme="dark"] :is(.choices, .tweaks, .tweaks-open, .credit) { background-color: rgba(10, 12, 20, 0.55); }
+
+/* ── who made it: the GitHub link, top left like Shadow Garden's ── */
+
+.credit {
+  /* Under an open Tweaks sheet on phones. */
+  z-index: 5;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px 0 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: none;
+  --blur: 10px;
+  transition: scale 0.25s var(--ease-spring), border-color 0.2s, box-shadow 0.2s;
+}
+.credit:active { scale: 0.97; transition-duration: 0.1s; }
+@media (hover: hover) { .credit:hover { border-color: rgba(255, 255, 255, 0.32); } }
+/* The animal bar needs the top edge on anything narrower. */
+@media (max-width: 1240px) {
+  .credit { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; }
+}
+
+/* ── logo + chat composer (Dia's AI input layout, in liquid glass) ── */
+
+/* Shrink-wraps the composer so it stays dead centre; the logo and greeting hang above it. */
+.stage {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.masthead {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+  pointer-events: none;
+}
+/* The ASCII tree. It gives way on short windows, so it never runs into the animal bar. */
+.logo { display: block; width: auto; height: min(124px, 15vh); filter: drop-shadow(0 0 14px var(--bg)); }
+@media (max-height: 480px) { .logo { display: none; } }
+.greeting {
+  margin: 0;
+  white-space: nowrap;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Geist, system-ui, sans-serif;
+  font-size: clamp(24px, 5vw, 32px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #e8e8e8;
+  /* A halo in the background colour keeps it legible over passing animals. */
+  text-shadow: 0 0 6px var(--bg), 0 0 24px var(--bg);
+}
+
+/* Liquid glass (see .glass), with Dia's layout inside. */
+.composer {
+  /* A softer top highlight than the other glass: the rim line and the sheen fading down from it. */
+  --glass-rim: rgba(255, 255, 255, calc(0.14 * var(--edge, 1)));
+  --glass-sheen: rgba(255, 255, 255, 0.04);
+  --dia-text: #ececec;
+  --dia-muted: #9b9b9b;
+  /* uiarc buttons on this pane: quiet outlines, and one solid white action. */
+  --surface: transparent;
+  --surface-muted: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.16);
+  --foreground: var(--dia-text);
+  --text-secondary: #b4b4b4;
+  --accent: #f2f2f2;
+  --accent-foreground: #1c1c1c;
+  --radius-control: 999px;
+  --control-height-md: 36px;
+  position: relative;
+  width: min(720px, calc(100vw - 32px));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 18px 12px 12px 18px;
+  border-radius: 24px;
+  --blur: 7px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Geist, system-ui, sans-serif;
+}
+/* Focused: a faint blue edge and glow, scaled by --edge like the borders. */
+.composer:focus-within {
+  border-color: rgba(122, 162, 255, calc(0.3 * var(--edge, 1)));
+  box-shadow:
+    inset 1px 1px 0 var(--glass-rim),
+    inset -1px -1px 0 var(--glass-rim-low),
+    inset 0 0 24px var(--glass-glow),
+    0 0 0 3px rgba(122, 162, 255, calc(0.12 * var(--edge, 1))),
+    var(--glass-shadow);
+}
+.composer-field { display: flex; align-items: flex-start; gap: 10px; }
+.composer-search { flex: none; margin-top: 4px; color: var(--dia-muted); }
+.composer textarea {
+  flex: 1;
+  display: block;
+  min-height: 27px;
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow-y: hidden;
+  background: none;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--dia-text);
+  caret-color: var(--dia-text);
+}
+.composer textarea::placeholder { color: var(--dia-muted); }
+.composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tools { display: flex; align-items: center; gap: 8px; }
+.add, .voice, .send, .tweaks-button { display: contents; }
+/* ── tweak panel ──────────────────────────────────────────────── */
+
+.tweaks {
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  width: 288px;
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  font-size: 12px;
+  --blur: 18px;
+  --tint-a: 0.62;
+  --tint-b: 0.48;
+}
+.tweaks, .tweaks-open {
+  --surface: transparent;
+  --surface-muted: var(--chip-hover);
+  --border: var(--chip-edge);
+  --foreground: var(--text);
+  --text-secondary: var(--text-soft);
+  --radius-control: 999px;
+  --control-height-sm: 28px;
+  --control-height-md: 34px;
+}
+[data-theme="dark"] .tweaks { --tint-a: 0.1; --tint-b: 0.06; }
+/* Keep the panel readable: frosted, no refraction. */
+.liquid .tweaks { backdrop-filter: blur(var(--blur)) saturate(180%); }
+/*
+ * It grows out of the Tweaks button and shrinks back into it. Plain transitions, so toggling halfway
+ * turns it around from wherever it is; .animate is only there when someone toggles it (see panel.ts).
+ */
+.tweaks { transform-origin: calc(100% - 46px) 18px; }
+.tweaks[hidden], .tweaks-open[hidden] { display: none; opacity: 0; }
+.tweaks[hidden] { scale: 0.9; }
+.tweaks.animate {
+  transition: opacity 0.2s ease-out, scale 0.35s var(--ease-spring), translate 0.4s var(--ease-spring), display 0.4s allow-discrete;
+}
+.tweaks.animate[hidden] { transition-duration: 0.14s, 0.25s, 0.35s, 0.35s; }
+.tweaks-open.animate { transition: opacity 0.2s ease-out, display 0.2s allow-discrete; }
+@starting-style {
+  .tweaks.animate:not([hidden]) { opacity: 0; scale: 0.9; }
+  .tweaks-open.animate:not([hidden]) { opacity: 0; }
+}
+.tweaks-head { display: flex; align-items: center; gap: 6px; padding: 12px 10px 10px 16px; border-bottom: 1px solid var(--chip-edge); }
+.tweaks-head h2 { flex: 1; margin: 0; font-size: 13px; font-weight: 500; }
+.tweaks-body { overflow-y: auto; padding: 4px 16px 14px; overscroll-behavior: contain; }
+.tweaks-group h3 {
+  margin: 18px 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.tweaks-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 4px 0;
+  color: var(--text-soft);
+}
+.tweaks-row.off { opacity: 0.4; }
+.tweaks-label { cursor: default; user-select: none; }
+/* The tooltip beside the panel, explaining the hovered setting. */
+.tweaks-tip {
+  position: fixed;
+  z-index: 40;
+  max-width: 240px;
+  padding: 9px 11px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 12px;
+  background: rgba(14, 16, 26, 0.92);
+  box-shadow: var(--glass-shadow);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+  pointer-events: none;
+}
+.tweaks-tip[hidden] { display: none; }
+.tweaks-tip small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
+.tweaks-value { font: 600 11px "Geist Mono", ui-monospace, monospace; color: var(--text); }
+.tweaks-row input[type="range"] { grid-column: 1 / -1; }
+.tweaks input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 2px 0 0;
+  background: transparent;
+  cursor: pointer;
+}
+.tweaks input[type="range"]:disabled { cursor: default; }
+.tweaks input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 50%), var(--chip-edge) var(--fill, 50%));
+}
+.tweaks input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--chip-edge); }
+.tweaks input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.tweaks input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+.tweaks input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+.tweaks input:focus-visible { border-radius: 4px; }
+/* The thumb answers the press, before anything moves. */
+.tweaks input[type="range"]::-webkit-slider-thumb { transition: scale 0.15s var(--ease-spring); }
+.tweaks input[type="range"]:active::-webkit-slider-thumb { scale: 1.2; }
+.tweaks input[type="range"]::-moz-range-thumb { transition: scale 0.15s var(--ease-spring); }
+.tweaks input[type="range"]:active::-moz-range-thumb { scale: 1.2; }
+.tweaks input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--chip-edge);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.tweaks input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: translate 0.25s var(--ease-spring);
+}
+.tweaks input[type="checkbox"]:checked { background: var(--accent); }
+.tweaks input[type="checkbox"]:checked::after { translate: 12px 0; }
+/* The glass is the host's; the button inside is a clear uiarc one that fills it. The two press as one. */
+.tweaks-open {
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  display: flex;
+  border-radius: 999px;
+  --press-scale: 1;
+  --blur: 10px;
+}
+.tweaks-open:active { scale: 0.97; }
+.liquid :is(.tweaks-open, .credit) { backdrop-filter: blur(var(--blur)) saturate(180%); }
+
+/* Room for both when the panel is open on a smaller window: the animal bar centres in what's left. */
+@media (min-width: 721px) and (max-width: 1240px) {
+  .top-bar { transition: translate 0.35s var(--ease-spring); }
+  body:has(.tweaks:not([hidden])) .top-bar { translate: calc(-50% - 152px) 0; }
+  body:has(.tweaks:not([hidden])) .choices { max-width: calc(100vw - 336px); }
+}
+
+/* Just the plus; its aria-label still says what it's for. */
+@media (max-width: 520px) {
+  .composer .button-text { display: none; }
+}
+/*
+ * Phones: the animal bar gets the whole top edge (scrolling sideways if it must), so the Tweaks
+ * button moves to the bottom right, and the panel opens as a sheet that drags away by its header.
+ */
+@media (max-width: 720px) {
+  .top-bar { top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; translate: none; justify-content: center; }
+  .choices { max-width: 100%; }
+  .tweaks-open { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); right: 12px; }
+  .tweaks { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; right: 12px; width: auto; max-height: 70dvh; }
+  .tweaks[hidden] { scale: none; opacity: 1; translate: 0 calc(100% + 24px); }
+  @starting-style {
+    .tweaks.animate:not([hidden]) { scale: none; opacity: 1; translate: 0 calc(100% + 24px); }
+  }
+  .tweaks-head { position: relative; padding-top: 20px; touch-action: none; cursor: grab; }
+  .tweaks-head:active { cursor: grabbing; }
+  .tweaks-head::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    translate: -50% 0;
+    border-radius: 2px;
+    background: var(--muted);
+  }
+}
+/* Fingers: taller rows, so sliders and switches are easy to hit. */
+@media (pointer: coarse) {
+  .credit { height: 44px; }
+  .tweaks input[type="range"] { height: 32px; }
+  .tweaks-row.toggle { min-height: 44px; padding: 0; }
+}
+
+/* ── what people ask their system for ─────────────────────────── */
+
+/* Fades instead of movement. uiarc's own springs switch themselves off. */
+@media (prefers-reduced-motion: reduce) {
+  .tweaks[hidden] { scale: none; translate: none; opacity: 0; }
+  .tweaks.animate, .tweaks.animate[hidden] { transition: opacity 0.15s linear, display 0.15s allow-discrete; }
+  @starting-style {
+    .tweaks.animate:not([hidden]) { scale: none; translate: none; opacity: 0; }
+  }
+  .tweaks-open:active, .credit:active { scale: none; }
+  .top-bar, .credit, .tweaks input, .tweaks input::after, .tweaks input::-webkit-slider-thumb { transition: none !important; }
+}
+/* Solid panes instead of glass. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: #10131d !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .glass::after { display: none; }
+}
+@media (prefers-contrast: more) {
+  :root[data-theme="dark"] { --text-soft: #f2f4fb; --muted: #d5d9e8; --chip-edge: rgba(255, 255, 255, 0.55); --thumb: rgba(255, 255, 255, 0.3); }
+  .composer { --border: rgba(255, 255, 255, 0.6); --text-secondary: #f2f2f2; --dia-muted: #cfcfcf; }
+  .glass { background: #06070c !important; border-color: rgba(255, 255, 255, 0.7) !important; }
+}
