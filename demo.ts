@@ -1,4 +1,5 @@
 import { mountChoices } from "./controls";
+import { mountLogo } from "./logo";
 import { mountTweakPanel, type Control, type ControlKit } from "./panel";
 import { ANIMAL_KEYS, ANIMALS, AnimalEngine, SHARED_CONTROLS, type AnimalKey, type KnobSpec, type Tuning } from "./src";
 import { mountComposer, mountGreeting } from "./ui";
@@ -76,5 +77,6 @@ mountChoices(document.querySelector<HTMLElement>(".choices")!, {
   },
 });
 
+mountLogo(document.querySelector<HTMLCanvasElement>(".logo")!);
 mountComposer();
 mountGreeting("Omkar");

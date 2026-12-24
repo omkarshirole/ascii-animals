@@ -179,9 +179,9 @@ svg { display: block; }
   margin-bottom: 28px;
   pointer-events: none;
 }
-/* The ASCII tree. It gives way on short windows, so it never runs into the animal bar. */
-.logo { display: block; width: auto; height: min(124px, 15vh); filter: drop-shadow(0 0 14px var(--bg)); }
-@media (max-height: 480px) { .logo { display: none; } }
+/* The ASCII tree: a small mark over the greeting. It gives way on short windows, before it meets the animal bar. */
+.logo { aspect-ratio: 520 / 392; width: auto; height: clamp(64px, 14vh, 112px); filter: drop-shadow(0 0 14px var(--bg)); }
+@media (max-height: 540px) { .logo { display: none; } }
 .greeting {
   margin: 0;
   white-space: nowrap;

@@ -26,7 +26,7 @@ Everywhere:
 - **click** to startle the ones nearby (each animal reacts its own way)
 - the last animal picked is remembered between visits
 - a liquid-glass chat input in the middle, a concept redesign after Dia's AI input (not affiliated with Dia):
-  an ASCII tree (`public/logo.svg`) and a greeting by the time of day
+  an ornate ASCII tree swaying in the wind (`logo.ts`) and a greeting by the time of day
   ("Still up, Omkar?" after 10pm) above it, then "Ask anything...",
   "Add tabs or files", voice and send (UI only: Enter fires a `chat:submit` event on the form with `{ text }`); the refraction
   uses an SVG filter in Chromium and falls back to frosted glass elsewhere
